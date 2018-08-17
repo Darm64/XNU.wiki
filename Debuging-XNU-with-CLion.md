@@ -1,47 +1,69 @@
 # CLion, GDB & Qemu
+Since we don't have a lot of fancy tools and emulators to work with, we have figured another way of debugging the xnu kernel in a familiar way. This involves the use of 3 tools, Qemu (not any qemu), CLion and GDB.
+
+Please read [this tutorial](https://worthdoingbadly.com/xnuqemu2/) to get you started.
+
+### WARNING:
+This may leave Xcode useless for iOS applications! Use with caution.
 
 ## Pre requisites:
-* First of all I'm assuming you already read and have a working Qemu emulator as described [here](https://worthdoingbadly.com/xnuqemu2/)
+* A version of Qemu able to boot xnu, there is one [here](https://worthdoingbadly.com/xnuqemu2/)
 
-* Edit ./runqemu.sh, add `&` after `$@`.
+* iOS 11.2.5 DeviceTree for iPhone 7 (You know where to find it).
+
+* Edit ./runqemu.sh, add `&` after `$@`, change `-kernel kcache_out.bin` for `-kernel <PATH TO XNU>/BUILD/obj/mach.debug`
 
 ## Getting CLion to build XNU
 
-* Install the Makefile plugin from Jetbrains
+CLion by default doesnt come with Makefile support, but it can be added with the help of a plugin.
+### Steps
 
-* Go to Configurations > Edit configurations... > + > Makefile
+1. Install the Makefile plugin from Jetbrains.
 
-* Fill with the following:
+1. Go to Edit configurations... > + > Makefile.
 
-  - Makefile: <PATH TO XNU>/Makefile
+1. Disable `Single instance only`.
+
+1. Fill your newly created configuration with the following information:
+
+
+  - Makefile: PATH_TO_XNU/Makefile
   - Arguments: -j8
-  - Working directory: <PATH TO XNU>
-  - Enviroment Variables:
-  
-      SDKROOT=iphoneos.internal (or the name of the sdk where you installed the headers [Wiki](https://github.com/Darm64/XNU/wiki/Building-XNU)) // I would recommend copying your iPhoneOS.sdk, renaming it iPhoneOS.internal.sdk, changing Info.plist and installing all the headers there... 
+  - Working directory: PATH_TO_XNU
+  - Environment Variables:
 
-      //ToDo: Create Wiki on how to do this.
-      
-      ARCH_CONFIGS=ARM64
-      
-      KERNEL_CONFIGS=DEBUG
-      
-      BUILD_WERROR=0
+| Name        | Value           |
+| ------------- |:-------------:|
+| SDKROOT     | `iphoneos` or `iphoneos.internal` |
+| ARCH_CONFIGS      | `ARM64`      |
+| KERNEL_CONFIGS |    `DEBUG`   |
+| BUILD_WERROR | `0` | 
 
-* Next create a GDB Remote Debug:
+  Note: I created an sdk named iPhoneOS.internal, is just a copy of Xcode's iPhoneOS.sdk but with a modified Info.plist (so that I can call xcrun with iphoneos.internal) and the headers and tools described in [Building XNU](https://github.com/Darm64/XNU/wiki/Building-XNU). This sdk seems to be able to build the debugging version of the kernel.
 
-  - target remote args: 127.0.0.1:1234
-  - symbol file: <PATH TO XNU>/BUILD/obj/mach.debug
-  - sysroot: <PATH TO XNU>/BUILD/obj/
+With all this you should be able to build xnu from CLion, just by selecting your Makefile configuration and running it.
 
-  * Add as Before Launch the makefile configuration you just created.
+## Getting CLion to debug XNU
 
-  * Add an external tool, make it so that bash runs your runqemu.sh script
+At this point you should be able to build the xnu kernel. Now, lets get our breakpoints working.
 
-* Run your GDB Remote Debug
+Note: I'm too lazy to find how to solve this, but everytime you need to restart your debug you need to close qemu (CLion won't stop it).
 
-* Enjoy
+### Steps:
 
-// Note, I'm about to fall asleep, will update tomorrow. If you can successfully debug then feel free to join. Also, use the dtb from iOS 11.2.5.
-  
-  
+1. First we need to create a `GDB Remote Debug` configuration with the following:
+
+  - target remote args: `127.0.0.1:1234`
+  - symbol file: `<PATH TO XNU>/BUILD/obj/mach.debug`
+  - sysroot: `<PATH TO XNU>/BUILD/obj/`
+
+1. We would also want to build before launching the debugger, so we need to add our Makefile configuration to the `Before launch` section.
+
+1. Also, in order to make this a little easier, we would want to launch Qemu before debugging, so, in the `Before launch` section add an `External tool` with the following:
+
+ - Program: `/usr/bin/bash`
+ - Arguments: `-c ./runqemu.sh`
+ - Working directory: `xnuqemu_dist` (read the article at the top if you don't know where this comes form)
+
+At this point, you should be able to set breakpoints, pause the execution of xnu, etc., if you had any problems with this tutorial feel free to open an Issue.
+### Let's start debugging! 
