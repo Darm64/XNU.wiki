@@ -11,8 +11,6 @@ This may leave Xcode useless for iOS applications! Use with caution.
 
 * iOS 11.2.5 DeviceTree for iPhone 7 (You know where to find it).
 
-* Edit ./runqemu.sh, add `&` after `$@`, change `-kernel kcache_out.bin` for `-kernel <PATH TO XNU>/BUILD/obj/mach.debug`
-
 ## Getting CLion to build XNU
 
 CLion by default doesnt come with Makefile support, but it can be added with the help of a plugin.
@@ -64,6 +62,8 @@ Note: I'm too lazy to find how to solve this, but everytime you need to restart 
  - Program: `/usr/bin/bash`
  - Arguments: `-c ./runqemu.sh`
  - Working directory: `xnuqemu_dist` (read the article at the top if you don't know where this comes form)
+
+Note: Edit ./runqemu.sh so that it uses our just compiled kernel. Add `&` after `$@` to run in background and change `-kernel kcache_out.bin` for `-kernel <PATH TO XNU>/BUILD/obj/mach.debug`
 
 At this point, you should be able to set breakpoints, pause the execution of xnu, etc., if you had any problems with this tutorial feel free to open an Issue.
 ### Let's start debugging! 
