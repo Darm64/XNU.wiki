@@ -1,4 +1,5 @@
 # CLion, GDB & Qemu
+#### macOS only for the moment.
 Since we don't have a lot of fancy tools and emulators to work with, we have figured another way of debugging the xnu kernel in a familiar way. This involves the use of 3 tools, Qemu (not any qemu), CLion and GDB.
 
 Please read [this tutorial](https://worthdoingbadly.com/xnuqemu2/) to get you started.
@@ -45,7 +46,7 @@ With all this you should be able to build xnu from CLion, just by selecting your
 
 At this point you should be able to build the xnu kernel. Now, lets get our breakpoints working.
 
-Note: I'm too lazy to find how to solve this, but everytime you need to restart your debug you need to close qemu (CLion won't stop it).
+Note: I'm too lazy to find how to solve this, but everytime you need to restart your debug you need to close qemu (CLion won't stop it). A quick workaround is to put `killall qemu-system-aarch64` one line before `qemu/build-aarch64/aarch64-softmmu/qemu-system-aarch64 -M virt -cpu max \`.
 
 ### Steps:
 
