@@ -11,7 +11,7 @@ To make things easier, let's just define some useful variables
 
 **SDKPATH**
 
-`SDKPATH="$(xcrun --sdk macosx --show-sdk-path)"`
+`SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"`
 
 **TOOLCHAINPATH**
 
@@ -31,18 +31,17 @@ Missing headers
 
 ```
 mkdir Dependencies && cd ./Dependencies
-curl https://opensource.apple.com/tarballs/dtrace/dtrace-262.tar.gz | tar -xf-
-curl https://opensource.apple.com/tarballs/AvailabilityVersions/AvailabilityVersions-32.tar.gz | tar -xf-
-curl https://opensource.apple.com/tarballs/libplatform/libplatform-161.tar.gz | tar -xf-
-curl https://opensource.apple.com/tarballs/libdispatch/libdispatch-913.1.6.tar.gz | tar -xf-
-cd ..
-git clone https://github.com/aBradleyUno/RaspberryPi-XNU.git xnu
+git clone https://github.com/Darm64/dtrace.git
+git clone https://github.com/Darm64/AvailabilityVersions.git
+git clone https://github.com/Darm64/libplatform.git
+git clone https://github.com/Proteas/install_firehose_lib.git
+git clone https://github.com/Darm64/xnu.git
 ```
 
 ### Installing tools
 
 ```
-cd ./Dependencies/dtrace-262
+cd ./dtrace
 mkdir -p obj dst sym
 xcodebuild install -target ctfconvert -target ctfdump -target ctfmerge ARCHS="x86_64" SRCROOT="${PWD}" OBJROOT="${PWD}/obj" SYMROOT="${PWD}/sym" DSTROOT="${PWD}/dst"
 sudo ditto "${PWD}/dst/${TOOLCHAINPATH}" "${TOOLCHAINPATH}"
@@ -53,33 +52,34 @@ cd ../..
 ### Installing missing Header Files
 
 ```
-cd ./Dependencies/AvailabilityVersions-32
+cd ../AvailabilityVersions
 mkdir -p dst
 make install SRCROOT="${PWD}" DSTROOT="${PWD}/dst"
 sudo ditto "${PWD}/dst/usr/local" "${SDKPATH}/usr/local"
-cd ../../xnu
+cd ../xnu
 mkdir -p BUILD.hdrs/obj BUILD.hdrs/sym BUILD.hdrs/dst
-make installhdrs SDKROOT=macosx ARCH_CONFIGS=X86_64 SRCROOT="${PWD}" OBJROOT="${PWD}/BUILD.hdrs/obj" SYMROOT="${PWD}/BUILD.hdrs/sym" DSTROOT="${PWD}/BUILD.hdrs/dst"
+make installhdrs SDKROOT=iphoneos ARCH_CONFIGS=ARM64 SRCROOT="${PWD}" OBJROOT="${PWD}/BUILD.hdrs/obj" SYMROOT="${PWD}/BUILD.hdrs/sym" DSTROOT="${PWD}/BUILD.hdrs/dst"
 touch libsyscall/os/thread_self_restrict.h
-xcodebuild installhdrs -project libsyscall/Libsyscall.xcodeproj -sdk macosx ARCHS="x86_64 i386" SRCROOT="${PWD}/libsyscall" OBJROOT="${PWD}/BUILD.hdrs/obj" SYMROOT="${PWD}/BUILD.hdrs/sym" DSTROOT="${PWD}/BUILD.hdrs/dst"
+xcodebuild installhdrs -project libsyscall/Libsyscall.xcodeproj -sdk macosx ARCHS="x86_64" SRCROOT="${PWD}/libsyscall" OBJROOT="${PWD}/BUILD.hdrs/obj" SYMROOT="${PWD}/BUILD.hdrs/sym" DSTROOT="${PWD}/BUILD.hdrs/dst"
 sudo chown -R root:wheel BUILD.hdrs/dst/
 sudo ditto BUILD.hdrs/dst "${SDKPATH}"
-cd ../Dependencies/libplatform-161
+cd ../libplatform
 sudo ditto "${PWD}/include" "${SDKPATH}/usr/local/include"
 sudo ditto "${PWD}/private"  "${SDKPATH}/usr/local/include"
-cd ../libdispatch-913.30.4
-mkdir obj sym dst
-xcodebuild install -sdk macosx -target libfirehose_kernel SRCROOT=$PWD OBJROOT=$PWD/obj SYMROOT=$PWD/sym DSTROOT=$PWD/dst ENABLE_BITCODE=no
-sudo ditto $PWD/dst/usr/local "${SDKPATH}/usr/local"
-cd ../../xnu
+cd ../install_firehose_lib
+sudo ./install-firehose.sh
+cd ../xnu
 ```
 
-A workaround that will break something.
+You also need a special version of `libclang_rt.cc_kext_ios.a`.
 ```
-sudo mv $TOOLCHAINPATH/usr/lib/clang/9.0.0/lib/darwin/libclang_rt.cc_kext.a $TOOLCHAINPATH/usr/lib/clang/9.0.0/lib/darwin/libclang_rt.cc_kext.a.BK
-sudo mv $TOOLCHAINPATH/usr/lib/clang/9.0.0/lib/darwin/libclang_rt.cc_kext_ios.a $TOOLCHAINPATH/usr/lib/clang/9.0.0/lib/darwin/libclang_rt.cc_kext.a 
+sudo mv $TOOLCHAINPATH/usr/lib/clang/10.0.0/lib/darwin/libclang_rt.cc_kext_ios.a $TOOLCHAINPATH/usr/lib/clang/10.0.0/lib/darwin/libclang_rt.cc_kext_ios.a.BK
+mv (YOUR OWN BUILD OF LLVM)/lib/clang/8.0.0/lib/darwin/libclang_rt.cc_kext_ios.a $TOOLCHAINPATH/usr/lib/clang/10.0.0/lib/darwin/libclang_rt.cc_kext_ios.a  
 
 ```
 ## Compiling XNU for ARM 
 
-`make -j$(sysctl -n hw.ncpu) SDKROOT=macosx ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=release BUILD_WERROR=0`
+`make -j$(sysctl -n hw.ncpu) SDKROOT=iphoneos ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=DEBUG BUILD_WERROR=0`
+
+## BSD.xcconfig
+If an error asking you for BSD.xcconfig appears, clone Darm64/CoreOSMakefiles.git and put its contents on Xcode.app/Contents/Developer/Makefiles/CoreOS. 
