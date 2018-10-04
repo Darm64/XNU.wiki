@@ -52,7 +52,7 @@ cd ..
 ### Installing missing Header Files
 
 ```
-cd ../AvailabilityVersions
+cd ./AvailabilityVersions
 mkdir -p dst
 make install SRCROOT="${PWD}" DSTROOT="${PWD}/dst"
 sudo ditto "${PWD}/dst/usr/local" "${SDKPATH}/usr/local"
